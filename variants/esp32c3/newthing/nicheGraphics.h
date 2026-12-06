@@ -54,7 +54,7 @@ void setupNicheGraphics()
     inkhud->setDriver(driver);
 
     // Set how many FAST updates per FULL update.
-    inkhud->setDisplayResilience(5); // Suggest roughly ten
+    inkhud->setDisplayResilience(5, 1.5); // Suggest roughly ten
 
     // Select fonts
     InkHUD::Applet::fontLarge = FREESANS_12PT_WIN1252;
