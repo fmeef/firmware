@@ -37,25 +37,29 @@
 #define SX126X_BUSY 5  // EBYTE module's BUSY pin
 #define SX126X_DIO1 6  // EBYTE module's DIO1 pin
 
-#define SX126X_TXEN 10 // Schematic connects EBYTE module's TXEN pin to MCU
-#define SX126X_RXEN 10 // Schematic connects EBYTE module's RXEN pin to MCU
+//#define SX126X_TXEN 10 // Schematic connects EBYTE module's TXEN pin to MCU
+//#define SX126X_RXEN 10 // Schematic connects EBYTE module's RXEN pin to MCU
 #define SX126X_DIO2_AS_RF_SWITCH
 // #define SX126X_DIO3_TCXO_VOLTAGE 1.8
+#define SX126X_ANT_SW 10
 
 #define LORA_CS SX126X_CS       // Compatibility with variant file configuration structure
 #define LORA_SCK SX126X_SCK     // Compatibility with variant file configuration structure
 #define LORA_MOSI SX126X_MOSI   // Compatibility with variant file configuration structure
 #define LORA_MISO SX126X_MISO   // Compatibility with variant file configuration structure
 #define LORA_DIO1 SX126X_DIO1   // Compatibility with variant file configuration structure
-#define LORA_TXEN SX126X_TXEN   // Compatibility with variant file configuration structure
-#define LORA_RXEN SX126X_RXEN   // Compatibility with variant file configuration structure
+//#define LORA_TXEN SX126X_TXEN   // Compatibility with variant file configuration structure
+//#define LORA_RXEN SX126X_RXEN   // Compatibility with variant file configuration structure
 #define LORA_RESET SX126X_RESET // Compatibility with variant file configuration structure
 #define LORA_DIO2 SX126X_BUSY   // Compatibility with variant file configuration structur
 #define LORA_DIO3  
 
 
+// GPIO21 is also UART0 TX; build with -DNEWTHING_SERIAL_DEBUG to keep the serial console instead of the button
+#ifndef NEWTHING_SERIAL_DEBUG
 #define BUTTON_NEED_PULLUP
 #define BUTTON_PIN 21
+#endif
 
 #define HAS_GPS 0
 #undef GPS_RX_PIN
