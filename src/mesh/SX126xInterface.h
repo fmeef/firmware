@@ -109,6 +109,10 @@ class SX126xInterface : public RadioLibInterface
     int16_t launchTransmit(size_t numbytes) override;
 #endif
 
+#ifdef SX126X_CHIP_DIAG
+    void logChipDiag(const char *why) override;
+#endif
+
   private:
 #ifdef LORA_DIO1_SOFTWARE_POLL
     bool irqPollingActive = false;

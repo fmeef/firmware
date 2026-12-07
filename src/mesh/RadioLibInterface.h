@@ -7,6 +7,12 @@
 #include <RadioLib.h>
 #include <sys/types.h>
 
+#ifdef SX126X_CHIP_DIAG
+#define CHIP_DIAG(why) this->logChipDiag(why)
+#else
+#define CHIP_DIAG(why)
+#endif
+
 // ESP32 has special rules about ISR code
 #ifdef ARDUINO_ARCH_ESP32
 #define INTERRUPT_ATTR IRAM_ATTR
@@ -614,6 +620,7 @@ class RadioLibInterface : public RadioInterface, protected concurrency::Notified
             if (!isRadioLibTimeError(reported))
                 return reported / 1000;
             LOG_WARN("%s%d from getTimeOnAir, use configured modem", radioLibErr, (int)(int16_t)reported);
+            CHIP_DIAG("getTimeOnAir error");
         }
 
         // Arithmetic on the config we asked for, with no readback to fail. Guarded too: once a code is
@@ -665,6 +672,12 @@ class RadioLibInterface : public RadioInterface, protected concurrency::Notified
     /** @return whether a latched RX_DONE was found and notified, so a caller can say which look caught it */
     bool checkRxDoneIrqFlag();
     void checkTxDoneIrqFlag();
+
+#ifdef SX126X_CHIP_DIAG
+    /** Debug aid: log the chip's status, device errors, packet type and IRQ flags. No-op except on SX126x */
+    virtual void logChipDiag(const char *why) { (void)why; }
+    uint32_t chipDiagTxStart = 0; // lastTxStart of the TX already logged as stuck
+#endif
 
     /** From the TX_DONE interrupt, put the chip straight back into RX; false if it did not */
     virtual bool rearmReceiveFromIsr() { return false; }

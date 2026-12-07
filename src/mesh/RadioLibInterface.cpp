@@ -169,6 +169,12 @@ bool RadioLibInterface::canSendImmediately()
     if (busyTx || busyRx) {
         if (busyTx) {
             LOG_WARN("Can not send yet, busyTx");
+#ifdef SX126X_CHIP_DIAG
+            if (chipDiagTxStart != lastTxStart && !Throttle::isWithinTimespanMs(lastTxStart, 5000)) {
+                chipDiagTxStart = lastTxStart;
+                CHIP_DIAG("TX stuck >5s");
+            }
+#endif
         }
         // If we've been trying to send the same packet more than one minute and we haven't gotten a
         // TX IRQ from the radio, the radio is probably broken.
@@ -1278,6 +1284,7 @@ bool RadioLibInterface::maybeRecoverChipStateLoss()
     lastChipRecoveryMs = Time::skipZero(Time::getMillis());
     RECORD_CRITICALERROR(meshtastic_CriticalErrorCode_INVALID_RADIO_SETTING);
     LOG_ERROR("Radio chip state lost mid-operation, re-init");
+    CHIP_DIAG("before re-init");
     RadioSequence seq(this); // begin() and the chip setup behind it must not be split by a readout
     bool recovered = recoverChipStateLoss();
     LOG_INFO("Radio re-init %s", recovered ? "succeeded" : "failed");
@@ -1504,6 +1511,7 @@ void RadioLibInterface::checkTxDoneIrqFlag()
 {
     if (iface->checkIrq(RADIOLIB_IRQ_TX_DONE)) {
         LOG_WARN("caught missed TX_DONE");
+        CHIP_DIAG("missed TX_DONE");
         notify(ISR_TX, true);
     }
 }
@@ -1580,6 +1588,7 @@ bool RadioLibInterface::startSend(meshtastic_MeshPacket *txp)
             // unset-sentinel-ok: busyTx/sendingPacket is the armed flag, so 0 is a legal stamp
             lastTxStart = Time::getMillis();
             printPacket("Started Tx", txp);
+            CHIP_DIAG("after startTransmit");
 #ifdef LED_LORA
             digitalWrite(LED_LORA, LED_STATE_ON);
 #endif

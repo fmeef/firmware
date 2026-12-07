@@ -1106,4 +1106,40 @@ void SX126xInterface::setTransmitEnable(bool txon)
 #endif
 }
 
+#ifdef SX126X_CHIP_DIAG
+// Raw reads with verify off, so a bad status byte is logged rather than turned into an error
+void SX126xInterface::logChipDiag(const char *why)
+{
+    RadioSequence seq(this);
+
+    const uint8_t getStatus = RADIOLIB_SX126X_CMD_GET_STATUS;
+    uint8_t status = 0;
+    module.spiConfig.widths[RADIOLIB_MODULE_SPI_WIDTH_STATUS] = Module::BITS_0;
+    module.SPItransferStream(&getStatus, 1, false, NULL, &status, 1, true);
+    module.spiConfig.widths[RADIOLIB_MODULE_SPI_WIDTH_STATUS] = Module::BITS_8;
+
+    uint8_t errs[2] = {0, 0};
+    module.SPIreadStream(RADIOLIB_SX126X_CMD_GET_DEVICE_ERRORS, errs, 2, true, false);
+    uint8_t pktType = 0xFF;
+    module.SPIreadStream(RADIOLIB_SX126X_CMD_GET_PACKET_TYPE, &pktType, 1, true, false);
+    const uint32_t irq = lora.getIrqFlags();
+
+    static const char *const modes[] = {"?0", "?1", "STBY_RC", "STBY_XOSC", "FS", "RX", "TX", "?7"};
+    static const char *const cmds[] = {"?0", "?1", "DATA_AVAIL", "CMD_TIMEOUT", "CMD_ERR", "EXEC_FAIL", "TX_DONE", "?7"};
+    const uint16_t devErr = ((uint16_t)errs[0] << 8) | errs[1];
+    int busy = -1, dio1 = -1;
+#ifdef SX126X_BUSY
+    busy = digitalRead(SX126X_BUSY);
+#endif
+#ifdef SX126X_DIO1
+    dio1 = digitalRead(SX126X_DIO1);
+#endif
+    LOG_WARN("CHIPDIAG[%s] status=0x%02x mode=%s cmd=%s devErr=0x%04x%s%s%s%s pktType=%u(%s) irq=0x%04lx BUSY=%d DIO1=%d",
+             why, status, modes[(status >> 4) & 7], cmds[(status >> 1) & 7], devErr, (devErr & 0x0040) ? " PLL_LOCK" : "",
+             (devErr & 0x0020) ? " XOSC_START" : "", (devErr & 0x0100) ? " PA_RAMP" : "",
+             (devErr & 0x001F) ? " CALIB" : "", pktType, pktType == 1 ? "LORA" : pktType == 0 ? "GFSK" : "?",
+             (unsigned long)irq, busy, dio1);
+}
+#endif
+
 #endif
